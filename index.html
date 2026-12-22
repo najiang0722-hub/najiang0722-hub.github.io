@@ -323,8 +323,9 @@
     <section class="card">
       <div class="price-row">
         <label for="stockSelect">股票 / ETF</label>
-        <input id="stockSelect" list="stockOptions" placeholder="輸入代號或名稱搜尋" autocomplete="off" aria-label="選擇股票或 ETF">
-        <datalist id="stockOptions"></datalist>
+        <select id="stockSelect" aria-label="選擇股票或 ETF">
+          <option value="">載入中…</option>
+        </select>
       </div>
       <div class="price-row">
         <label for="price">每股價格（元）</label>
@@ -421,7 +422,7 @@
       currentStock = stock;
       data.stockCode = stock.code;
       data.price = stock.price;
-      $("stockSelect").value = stock.code + " " + stock.name;
+      $("stockSelect").value = stock.code;
       $("price").value = stock.price;
       $("priceInfo").textContent = stock.name + "（" + stock.code + "）最近交易日收盤價 " + formatPrice(stock.price) + " 元（" + stock.date + "，臺灣證券交易所）。未含手續費。";
       draw();
@@ -442,9 +443,10 @@
           /^\d{4}-\d{2}-\d{2}$/.test(stock.date)
         );
         if (!stocks.length) throw new Error("找不到有效的股價資料");
-        $("stockOptions").replaceChildren(...stocks.map(stock => {
+        $("stockSelect").replaceChildren(...stocks.map(stock => {
           const option = document.createElement("option");
-          option.value = stock.code + " " + stock.name;
+          option.value = stock.code;
+          option.textContent = stock.name + "（" + stock.code + "）";
           return option;
         }));
         const selected = stocks.find(stock => stock.code === data.stockCode) ||
@@ -458,13 +460,12 @@
     }
 
     $("stockSelect").addEventListener("change", event => {
-      const value = event.target.value.trim();
-      const stock = stocks.find(item => value === item.code + " " + item.name);
+      const stock = stocks.find(item => item.code === event.target.value);
       if (stock) {
         selectStock(stock);
         return;
       }
-      event.target.value = currentStock ? currentStock.code + " " + currentStock.name : "";
+      event.target.value = currentStock ? currentStock.code : "";
       $("priceInfo").textContent = "請從選單選擇有效的股票或 ETF。";
     });
 
