@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f1eb">
+  <title>花掉的錢，可以買幾股台積電</title>
+  <style>
+    :root {
+      --bg: #f4f1eb;
+      --card: #fff;
+      --ink: #1d1b18;
+      --muted: #77736c;
+      --line: #e8e3da;
+      --red: #b93232;
+      --red-dark: #963020;
+      --soft-red: #f7ece8;
+      color-scheme: light;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 85% 8%, rgba(185, 50, 50, .07), transparent 22rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+    }
+
+    main {
+      width: min(100% - 32px, 480px);
+      margin: 0 auto;
+      padding: 28px 0 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      max-width: 360px;
+      margin: 0;
+      font-size: clamp(21px, 6vw, 28px);
+      line-height: 1.25;
+      letter-spacing: -.02em;
+    }
+
+    .mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--card);
+      color: var(--red);
+      font-weight: 800;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, .94);
+      box-shadow: 0 12px 35px rgba(61, 48, 34, .055);
+      margin-bottom: 12px;
+      padding: 18px;
+    }
+
+    .summary {
+      padding: 22px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .summary::after {
+      content: "";
+      position: absolute;
+      right: -38px;
+      bottom: -58px;
+      width: 150px;
+      height: 150px;
+      border: 1px solid rgba(185, 50, 50, .10);
+      border-radius: 50%;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+
+    #total {
+      margin-top: 3px;
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .share-row {
+      display: flex;
+      align-items: end;
+      gap: 8px;
+      margin: 16px 0 14px;
+    }
+
+    #shares {
+      color: var(--red);
+      font-size: clamp(58px, 18vw, 82px);
+      line-height: .82;
+      font-weight: 800;
+      letter-spacing: -.07em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit {
+      color: var(--muted);
+      font-size: 16px;
+      padding-bottom: 3px;
+    }
+
+    progress {
+      width: 100%;
+      height: 8px;
+      display: block;
+      overflow: hidden;
+      border: 0;
+      border-radius: 999px;
+      background: var(--line);
+      accent-color: var(--red);
+    }
+
+    progress::-webkit-progress-bar { background: var(--line); border-radius: 999px; }
+    progress::-webkit-progress-value { background: var(--red); border-radius: 999px; }
+    progress::-moz-progress-bar { background: var(--red); border-radius: 999px; }
+
+    #next {
+      display: block;
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 128px;
+      gap: 8px;
+    }
+
+    input, button {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 10px;
+      font: inherit;
+    }
+
+    input {
+      border: 1px solid var(--line);
+      background: #fbfaf7;
+      color: var(--ink);
+      padding: 11px 13px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: rgba(185, 50, 50, .55);
+      box-shadow: 0 0 0 3px rgba(185, 50, 50, .08);
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .add {
+      grid-column: 1 / -1;
+      background: var(--red);
+      color: white;
+      font-weight: 800;
+      transition: transform .12s ease, background .12s ease;
+    }
+
+    .add:active { transform: scale(.985); background: var(--red-dark); }
+
+    .price-row {
+      display: grid;
+      grid-template-columns: 1fr 140px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .price-row label {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .price-row input {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footnote {
+      display: block;
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .history {
+      padding: 8px 18px 12px;
+    }
+
+    .history-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 44px;
+    }
+
+    .history-head .label { font-size: 12px; }
+
+    ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 54px;
+      border-top: 1px solid var(--line);
+    }
+
+    .item-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .item-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+
+    .item-amount {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    li button {
+      width: 38px;
+      min-height: 38px;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      font-size: 18px;
+    }
+
+    li button:hover { background: var(--soft-red); color: var(--red); }
+
+    .clear {
+      min-height: 38px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .empty {
+      padding: 18px 0 12px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    @media (max-width: 390px) {
+      main { width: min(100% - 24px, 480px); }
+      .form-grid { grid-template-columns: 1fr 112px; }
+      .price-row { grid-template-columns: 1fr 132px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>花掉的錢，<br>可以買幾股台積電？</h1>
+      <div class="mark" aria-hidden="true">股</div>
+    </header>
+
+    <section class="card summary" aria-live="polite">
+      <div class="label">累積支出</div>
+      <div id="total">0 元</div>
+      <div class="share-row">
+        <div id="shares">0</div>
+        <div class="unit">股</div>
+      </div>
+      <progress id="bar" max="1" value="0"></progress>
+      <small id="next">再花 2,195 元，就多一股</small>
+    </section>
+
+    <section class="card">
+      <form id="expenseForm" class="form-grid">
+        <input id="name" placeholder="項目（例如：珍奶）" aria-label="項目" autocomplete="off">
+        <input id="amt" type="number" inputmode="decimal" min="1" step="1" placeholder="金額" aria-label="金額">
+        <button class="add" type="submit">記一筆</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="price-row">
+        <label for="price">台積電每股價格</label>
+        <input id="price" type="number" inputmode="decimal" min="1" step="1" aria-label="台積電每股價格">
+      </div>
+      <small class="footnote">預設為 2026/12/21 收盤價 2,195 元，不會自動更新。未含手續費。</small>
+    </section>
+
+    <section class="card history">
+      <div class="history-head">
+        <div class="label">支出紀錄</div>
+        <button class="clear" id="clear" type="button">全部清除</button>
+      </div>
+      <ul id="list"></ul>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const format = n => Math.round(n).toLocaleString("zh-TW");
+    const storageKey = "tsmc";
+    let sure = false;
+    let data = { items: [], price: 2195 };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (saved && Array.isArray(saved.items)) {
+        data = {
+          items: saved.items.filter(i => i && Number.isFinite(Number(i.a))),
+          price: Number(saved.price) > 0 ? Number(saved.price) : 2195
+        };
+      }
+    } catch (_) {}
+
+    function save() {
+      try { localStorage.setItem(storageKey, JSON.stringify(data)); } catch (_) {}
+    }
+
+    function draw() {
+      save();
+      const total = data.items.reduce((sum, item) => sum + Number(item.a), 0);
+      const price = data.price > 0 ? data.price : 2195;
+      const shares = Math.floor(total / price);
+      const remainder = total - shares * price;
+
+      $("total").textContent = format(total) + " 元";
+      $("shares").textContent = format(shares);
+      $("bar").value = remainder / price;
+      $("next").textContent = remainder === 0
+        ? "剛好湊滿 " + format(shares) + " 股"
+        : "再花 " + format(price - remainder) + " 元，就多一股";
+
+      const list = $("list");
+      list.replaceChildren();
+
+      if (!data.items.length) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "還沒有支出紀錄";
+        list.append(empty);
+        return;
+      }
+
+      data.items.forEach((item, index) => {
+        const li = document.createElement("li");
+        const name = document.createElement("span");
+        name.className = "item-name";
+        name.textContent = item.n || "支出";
+
+        const right = document.createElement("div");
+        right.className = "item-right";
+        const amount = document.createElement("span");
+        amount.className = "item-amount";
+        amount.textContent = format(item.a) + " 元";
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", "刪除 " + (item.n || "支出"));
+        remove.onclick = () => {
+          data.items.splice(index, 1);
+          draw();
+        };
+        right.append(amount, remove);
+        li.append(name, right);
+        list.append(li);
+      });
+    }
+
+    $("expenseForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const amount = Number($("amt").value);
+      if (!(amount > 0)) {
+        $("amt").focus();
+        return;
+      }
+      data.items.unshift({
+        n: $("name").value.trim() || "支出",
+        a: amount
+      });
+      $("name").value = "";
+      $("amt").value = "";
+      $("name").focus();
+      draw();
+    });
+
+    $("price").value = data.price;
+    $("price").addEventListener("input", event => {
+      const price = Number(event.target.value);
+      data.price = price > 0 ? price : 2195;
+      draw();
+    });
+
+    $("clear").addEventListener("click", event => {
+      if (!sure) {
+        sure = true;
+        event.target.textContent = "再按一次確定";
+        setTimeout(() => {
+          sure = false;
+          event.target.textContent = "全部清除";
+        }, 3000);
+        return;
+      }
+      data.items = [];
+      sure = false;
+      event.target.textContent = "全部清除";
+      draw();
+    });
+
+    draw();
+  </script>
+</body>
+</html>
