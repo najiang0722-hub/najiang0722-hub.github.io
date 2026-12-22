@@ -1,0 +1,31 @@
+name: Update TSMC closing price
+
+on:
+  schedule:
+    - cron: "0 8 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-price:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Fetch latest TWSE closing price
+        run: python3 scripts/update_price.py
+
+      - name: Commit price update
+        run: |
+          if git diff --quiet -- prices.json; then
+            echo "Price data is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add prices.json
+          git commit -m "Update TSMC closing price"
+          git push

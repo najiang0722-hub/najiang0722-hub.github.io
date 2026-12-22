@@ -325,7 +325,7 @@
         <label for="price">台積電每股價格</label>
         <input id="price" type="number" inputmode="decimal" min="1" step="1" aria-label="台積電每股價格">
       </div>
-      <small class="footnote">預設為 2026/12/21 收盤價 2,195 元，不會自動更新。未含手續費。</small>
+      <small class="footnote" id="priceInfo">正在載入最近交易日收盤價…</small>
     </section>
 
     <section class="card history">
@@ -408,6 +408,24 @@
       });
     }
 
+    async function loadLatestPrice() {
+      try {
+        const response = await fetch("prices.json?updated=" + Date.now(), { cache: "no-store" });
+        if (!response.ok) throw new Error("股價資料讀取失敗：" + response.status);
+        const latest = await response.json();
+        if (!(Number(latest.price) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(latest.date)) {
+          throw new Error("股價資料格式不正確");
+        }
+        data.price = Number(latest.price);
+        $("price").value = data.price;
+        $("priceInfo").textContent = "最近交易日收盤價 " + format(data.price) + " 元（" + latest.date + "，臺灣證券交易所）。未含手續費；可手動調整，重新開啟時會自動更新。";
+        draw();
+      } catch (error) {
+        $("priceInfo").textContent = "目前無法取得最新股價，暫用 " + format(data.price) + " 元。未含手續費；可手動調整。";
+        console.error(error);
+      }
+    }
+
     $("expenseForm").addEventListener("submit", event => {
       event.preventDefault();
       const amount = Number($("amt").value);
@@ -428,7 +446,8 @@
     $("price").value = data.price;
     $("price").addEventListener("input", event => {
       const price = Number(event.target.value);
-      data.price = price > 0 ? price : 2195;
+      if (!(price > 0)) return;
+      data.price = price;
       draw();
     });
 
@@ -449,6 +468,7 @@
     });
 
     draw();
+    loadLatestPrice();
   </script>
 </body>
 </html>
