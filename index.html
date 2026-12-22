@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f4f1eb">
-  <title>花掉的錢，可以買幾股台積電</title>
+  <title>花掉的錢，可以買幾股股票</title>
   <style>
     :root {
       --bg: #f4f1eb;
@@ -297,7 +297,7 @@
 <body>
   <main>
     <header>
-      <h1>花掉的錢，<br>可以買幾股台積電？</h1>
+      <h1>花掉的錢，<br>可以買幾股股票？</h1>
       <div class="mark" aria-hidden="true">股</div>
     </header>
 
@@ -322,8 +322,13 @@
 
     <section class="card">
       <div class="price-row">
-        <label for="price">台積電每股價格</label>
-        <input id="price" type="number" inputmode="decimal" min="1" step="1" aria-label="台積電每股價格">
+        <label for="stockSelect">股票 / ETF</label>
+        <input id="stockSelect" list="stockOptions" placeholder="輸入代號或名稱搜尋" autocomplete="off" aria-label="選擇股票或 ETF">
+        <datalist id="stockOptions"></datalist>
+      </div>
+      <div class="price-row">
+        <label for="price">每股價格（元）</label>
+        <input id="price" type="number" inputmode="decimal" min="1" step="1" aria-label="每股價格（元）">
       </div>
       <small class="footnote" id="priceInfo">正在載入最近交易日收盤價…</small>
     </section>
@@ -342,14 +347,17 @@
     const format = n => Math.round(n).toLocaleString("zh-TW");
     const storageKey = "tsmc";
     let sure = false;
-    let data = { items: [], price: 2195 };
+    let stocks = [];
+    let currentStock = null;
+    let data = { items: [], price: 2145, stockCode: "2330" };
 
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (saved && Array.isArray(saved.items)) {
         data = {
           items: saved.items.filter(i => i && Number.isFinite(Number(i.a))),
-          price: Number(saved.price) > 0 ? Number(saved.price) : 2195
+          price: Number(saved.price) > 0 ? Number(saved.price) : 2145,
+          stockCode: /^\d{4,6}$/.test(saved.stockCode || "") ? saved.stockCode : "2330"
         };
       }
     } catch (_) {}
@@ -361,7 +369,7 @@
     function draw() {
       save();
       const total = data.items.reduce((sum, item) => sum + Number(item.a), 0);
-      const price = data.price > 0 ? data.price : 2195;
+      const price = data.price > 0 ? data.price : 2145;
       const shares = Math.floor(total / price);
       const remainder = total - shares * price;
 
@@ -408,23 +416,56 @@
       });
     }
 
-    async function loadLatestPrice() {
+    function selectStock(stock) {
+      currentStock = stock;
+      data.stockCode = stock.code;
+      data.price = stock.price;
+      $("stockSelect").value = stock.code + " " + stock.name;
+      $("price").value = stock.price;
+      $("priceInfo").textContent = stock.name + "（" + stock.code + "）最近交易日收盤價 " + format(stock.price) + " 元（" + stock.date + "，臺灣證券交易所）。未含手續費。";
+      draw();
+    }
+
+    async function loadLatestPrices() {
       try {
         const response = await fetch("prices.json?updated=" + Date.now(), { cache: "no-store" });
         if (!response.ok) throw new Error("股價資料讀取失敗：" + response.status);
         const latest = await response.json();
-        if (!(Number(latest.price) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(latest.date)) {
+        if (!Array.isArray(latest.stocks) || !latest.stocks.length) {
           throw new Error("股價資料格式不正確");
         }
-        data.price = Number(latest.price);
-        $("price").value = data.price;
-        $("priceInfo").textContent = "最近交易日收盤價 " + format(data.price) + " 元（" + latest.date + "，臺灣證券交易所）。未含手續費；可手動調整，重新開啟時會自動更新。";
-        draw();
+        stocks = latest.stocks.filter(stock =>
+          /^\d{4,6}$/.test(stock.code) &&
+          stock.name &&
+          Number(stock.price) > 0 &&
+          /^\d{4}-\d{2}-\d{2}$/.test(stock.date)
+        );
+        if (!stocks.length) throw new Error("找不到有效的股價資料");
+        $("stockOptions").replaceChildren(...stocks.map(stock => {
+          const option = document.createElement("option");
+          option.value = stock.code + " " + stock.name;
+          return option;
+        }));
+        const selected = stocks.find(stock => stock.code === data.stockCode) ||
+          stocks.find(stock => stock.code === "2330") ||
+          stocks[0];
+        selectStock(selected);
       } catch (error) {
-        $("priceInfo").textContent = "目前無法取得最新股價，暫用 " + format(data.price) + " 元。未含手續費；可手動調整。";
+        $("priceInfo").textContent = "目前無法取得最新股價，暫用已儲存價格 " + format(data.price) + " 元。未含手續費。";
         console.error(error);
       }
     }
+
+    $("stockSelect").addEventListener("change", event => {
+      const value = event.target.value.trim();
+      const stock = stocks.find(item => value === item.code + " " + item.name);
+      if (stock) {
+        selectStock(stock);
+        return;
+      }
+      event.target.value = currentStock ? currentStock.code + " " + currentStock.name : "";
+      $("priceInfo").textContent = "請從選單選擇有效的股票或 ETF。";
+    });
 
     $("expenseForm").addEventListener("submit", event => {
       event.preventDefault();
@@ -444,10 +485,14 @@
     });
 
     $("price").value = data.price;
+    $("price").setAttribute("aria-label", "每股價格（元）");
     $("price").addEventListener("input", event => {
       const price = Number(event.target.value);
       if (!(price > 0)) return;
       data.price = price;
+      if (currentStock) {
+        $("priceInfo").textContent = currentStock.name + "（" + currentStock.code + "）手動價格 " + format(price) + " 元；切換股票或重新載入會恢復最新收盤價。";
+      }
       draw();
     });
 
@@ -468,7 +513,7 @@
     });
 
     draw();
-    loadLatestPrice();
+    loadLatestPrices();
   </script>
 </body>
 </html>

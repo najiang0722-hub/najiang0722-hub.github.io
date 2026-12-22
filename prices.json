@@ -1,5 +1,11 @@
 {
-  "price": 2145.0,
-  "date": "2026-12-22",
-  "source": "TWSE"
+  "source": "TWSE",
+  "stocks": [
+    {
+      "code": "2330",
+      "name": "台積電",
+      "price": 2145,
+      "date": "2026-12-22"
+    }
+  ]
 }
