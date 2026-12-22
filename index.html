@@ -309,7 +309,7 @@
         <div class="unit">股</div>
       </div>
       <progress id="bar" max="1" value="0"></progress>
-      <small id="next">再花 2,195 元，就多一股</small>
+      <small id="next">再花 2,145 元，就多一股</small>
     </section>
 
     <section class="card">
@@ -345,6 +345,7 @@
   <script>
     const $ = id => document.getElementById(id);
     const format = n => Math.round(n).toLocaleString("zh-TW");
+    const formatPrice = n => Number(n).toLocaleString("zh-TW", { maximumFractionDigits: 2 });
     const storageKey = "tsmc";
     let sure = false;
     let stocks = [];
@@ -378,7 +379,7 @@
       $("bar").value = remainder / price;
       $("next").textContent = remainder === 0
         ? "剛好湊滿 " + format(shares) + " 股"
-        : "再花 " + format(price - remainder) + " 元，就多一股";
+        : "再花 " + formatPrice(price - remainder) + " 元，就多一股";
 
       const list = $("list");
       list.replaceChildren();
@@ -422,7 +423,7 @@
       data.price = stock.price;
       $("stockSelect").value = stock.code + " " + stock.name;
       $("price").value = stock.price;
-      $("priceInfo").textContent = stock.name + "（" + stock.code + "）最近交易日收盤價 " + format(stock.price) + " 元（" + stock.date + "，臺灣證券交易所）。未含手續費。";
+      $("priceInfo").textContent = stock.name + "（" + stock.code + "）最近交易日收盤價 " + formatPrice(stock.price) + " 元（" + stock.date + "，臺灣證券交易所）。未含手續費。";
       draw();
     }
 
@@ -451,7 +452,7 @@
           stocks[0];
         selectStock(selected);
       } catch (error) {
-        $("priceInfo").textContent = "目前無法取得最新股價，暫用已儲存價格 " + format(data.price) + " 元。未含手續費。";
+        $("priceInfo").textContent = "目前無法取得最新股價，暫用已儲存價格 " + formatPrice(data.price) + " 元。未含手續費。";
         console.error(error);
       }
     }
@@ -491,7 +492,7 @@
       if (!(price > 0)) return;
       data.price = price;
       if (currentStock) {
-        $("priceInfo").textContent = currentStock.name + "（" + currentStock.code + "）手動價格 " + format(price) + " 元；切換股票或重新載入會恢復最新收盤價。";
+        $("priceInfo").textContent = currentStock.name + "（" + currentStock.code + "）手動價格 " + formatPrice(price) + " 元；切換股票或重新載入會恢復最新收盤價。";
       }
       draw();
     });

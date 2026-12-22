@@ -1,4 +1,4 @@
-name: Update TSMC closing price
+name: Update Taiwan stock and ETF prices
 
 on:
   schedule:
@@ -15,7 +15,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Fetch latest TWSE closing price
+      - name: Fetch latest TWSE prices
         run: python3 scripts/update_price.py
 
       - name: Commit price update
